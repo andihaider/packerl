@@ -279,7 +279,19 @@ const ITEMS={
 const TH=[.12,.29,.47,.65,.83];
 
 /* ---- Ton ---- */
-let ac;const boot=()=>{try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}};
+let ac;
+/* iPhone: Ohne das schweigt Spielton im Browser, sobald der Lautlos-Schalter an ist.
+   Neuere Geräte: Tonart "playback". Ältere: eine lautlose Tonspur in Schleife hebt den Spielton auf denselben Kanal wie Videos. */
+let stumm;const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1;
+const kanal=()=>{try{if(navigator.audioSession){navigator.audioSession.type="playback";return}if(!IOS)return;
+  if(!stumm){const n=22050,b=new DataView(new ArrayBuffer(44+n*2)),s=(o,q)=>[...q].forEach((z,i)=>b.setUint8(o+i,z.charCodeAt()));s(0,"RIFF");b.setUint32(4,36+n*2,true);s(8,"WAVEfmt ");b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,44100,true);b.setUint32(28,88200,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,"data");b.setUint32(40,n*2,true);
+    stumm=new Audio(URL.createObjectURL(new Blob([b.buffer],{type:"audio/wav"})));stumm.loop=true;stumm.setAttribute("playsinline","")}
+  if(stumm.paused)stumm.play()?.catch(()=>0)}catch(e){}};
+/* Nach Sperren, Anruf oder App-Wechsel hält das Handy den Ton an: beim nächsten Antippen wieder wecken */
+const wach=()=>{if(!ac||document.hidden)return;kanal();if(ac.state!="running")ac.resume()?.catch?.(()=>0)};
+for(const n of["touchend","pointerup","click","keydown"])addEventListener(n,wach,{passive:true,capture:true});
+document.addEventListener("visibilitychange",()=>{if(!ac)return;if(document.hidden){stumm?.pause();ac.suspend()?.catch?.(()=>0)}else wach()});
+const boot=()=>{try{kanal();ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume()?.catch?.(()=>0)}catch(e){}};
 function tone(f,d=.1,t="square",v=.05,to=f,w=0){if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.type=t;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}
 function noise(d=.4,v=.15,f=900,w=0){if(!ac)return;const b=ac.createBuffer(1,ac.sampleRate*d,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**2;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;q.type="lowpass";q.frequency.value=f;g.gain.value=v;s.connect(q).connect(g).connect(ac.destination);s.start(ac.currentTime+w)}
 
@@ -418,7 +430,7 @@ addEventListener("resize",size);reset();size();requestAnimationFrame(frame);
 /* Notausgang: #gutschein zeigt sofort das Ende, #comic den Comic davor */
 const hash=()=>{const h=location.hash;if(h=="#gutschein"||h=="#comic"){$("intro").hidden=$("bereit").hidden=true;h=="#comic"?comic():ending()}};addEventListener("hashchange",hash);
 document.readyState=="loading"?addEventListener("DOMContentLoaded",hash):hash();
-window.__t={figure,comic,weiter,get ci(){return ci},get P(){return P},start,ending,musik,set ac(v){ac=v},get ts(){return ts},get winner(){return winner&&winner.k},tap,lanes,get mode(){return mode}};
+window.__t={figure,comic,weiter,get ci(){return ci},get P(){return P},start,ending,musik,get ac(){return ac},set ac(v){ac=v},get stumm(){return stumm},tone,get ts(){return ts},get winner(){return winner&&winner.k},tap,lanes,get mode(){return mode}};
 }
 </script>
 <!-- COMIC-BILDER ANFANG (mit einsetzen.sh ersetzbar) -->

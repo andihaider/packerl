@@ -69,7 +69,7 @@ body.nur .side{justify-content:center;padding-top:9vh}body.nur .side canvas{widt
   <section class="side b"><canvas id="pb" width="480" height="480" aria-label="Figur antippen"></canvas><h2 id="nb"></h2><p id="tb"></p><button id="gb">Training starten</button></section>
   <section class="side s"><canvas id="ps" width="480" height="480" aria-label="Figur antippen"></canvas><h2 id="ns"></h2><p id="ts"></p><button id="gs">Heft aufschlagen</button></section>
 </div>
-<div id="hud" hidden><div><b id="h1"></b><span id="h2"></span></div><div><button id="mute">Ton aus</button><button id="spot" hidden>Spotter rufen</button></div></div>
+<div id="hud" hidden><div><b id="h1"></b><span id="h2"></span></div><div><button id="mute">Ton: an</button><button id="spot" hidden>Spotter rufen</button></div></div>
 <div id="msg"><b></b><span></span></div>
 <div id="end" hidden><article id="sheet"></article></div>
 
@@ -260,7 +260,19 @@ function step(dt,u){const g=G;g.t+=dt;g.time+=dt;const S=set();
 }
 
 /* ================= Ton ================= */
-let ac,mute=false;const boot=()=>{try{ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume()}catch(e){}};
+let ac,mute=false;
+/* iPhone: Ohne das schweigt Spielton im Browser, sobald der Lautlos-Schalter an ist.
+   Neuere Geräte: Tonart "playback". Ältere: eine lautlose Tonspur in Schleife hebt den Spielton auf denselben Kanal wie Videos. */
+let stumm;const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1;
+const kanal=()=>{try{if(navigator.audioSession){navigator.audioSession.type="playback";return}if(!IOS||mute)return;
+  if(!stumm){const n=22050,b=new DataView(new ArrayBuffer(44+n*2)),s=(o,q)=>[...q].forEach((z,i)=>b.setUint8(o+i,z.charCodeAt()));s(0,"RIFF");b.setUint32(4,36+n*2,true);s(8,"WAVEfmt ");b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,44100,true);b.setUint32(28,88200,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,"data");b.setUint32(40,n*2,true);
+    stumm=new Audio(URL.createObjectURL(new Blob([b.buffer],{type:"audio/wav"})));stumm.loop=true;stumm.setAttribute("playsinline","")}
+  if(stumm.paused)stumm.play()?.catch(()=>0)}catch(e){}};
+/* Nach Sperren, Anruf oder App-Wechsel hält das Handy den Ton an: beim nächsten Antippen wieder wecken */
+const wach=()=>{if(!ac||document.hidden)return;kanal();if(ac.state!="running")ac.resume()?.catch?.(()=>0)};
+for(const n of["touchend","pointerup","click","keydown"])addEventListener(n,wach,{passive:true,capture:true});
+document.addEventListener("visibilitychange",()=>{if(!ac)return;if(document.hidden){stumm?.pause();ac.suspend()?.catch?.(()=>0)}else wach()});
+const boot=()=>{try{kanal();ac=ac||new (window.AudioContext||webkitAudioContext)();ac.resume()?.catch?.(()=>0)}catch(e){}};
 function tone(f,d=.1,t="triangle",v=.12,to=f,w=0){if(!ac||mute)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.type=t;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(25,to),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ac.destination);o.start(n);o.stop(n+d)}
 const seq=(a,s=.1,t="square",v=.05)=>a.forEach((f,i)=>tone(f,s*1.5,t,v,f,i*s));
 
@@ -336,7 +348,7 @@ function loop(t){requestAnimationFrame(loop);const dt=Math.min(.05,(t-lt)/1000||
 function start(k){boot();$("menu").hidden=true;$("end").hidden=true;c.hidden=false;$("hud").hidden=false;$("spot").hidden=true;size();fx=live;newGame(k);G.fat=fat;acc=0;hud();const f=G.fl[0];say(k=="b"?f.s:"Los geht’s!",k=="b"?SETS[0].s:"Einser sammeln, Fünfern ausweichen.",2600)}
 $("gb").onclick=()=>start("b");$("gs").onclick=()=>start("s");
 $("spot").onclick=()=>{G.spot=true;for(const p of G.pl)if(p.br)p.gone=0;$("spot").hidden=true;say("Spotter ist da!","Größere Trampoline, die auch halten.",1900)};
-$("mute").onclick=()=>{mute=!mute;$("mute").textContent=mute?"Ton an":"Ton aus"};
+$("mute").onclick=()=>{mute=!mute;$("mute").textContent=mute?"Ton: aus":"Ton: an";if(mute)stumm?.pause();else{boot();tone(660,.12,"square",.08,990);tone(990,.16,"square",.07,1320,.1)}};
 
 /* Startseite: Figuren antippen */
 let mb=1,taps=0,hop=[0,0];
@@ -360,7 +372,7 @@ const hash=()=>{if(NUR&&location.hash=="#gutschein")return ending(NUR);if(locati
 (document.fonts?.load?Promise.all([document.fonts.load('20px "Caveat Brush"'),document.fonts.load('20px "Patrick Hand"')]).catch(()=>0):Promise.resolve()).then(()=>{for(const k in cache)delete cache[k];hash();requestAnimationFrame(loop)});
 
 /* ================= Testspieler (nur zum Abstimmen der Schwierigkeit) ================= */
-window.__t={art:{bro,sis,T,put},start,ending,respawn,get G(){return G},step,set view(v){view=v},
+window.__t={get ac(){return ac},get stumm(){return stumm},tone,art:{bro,sis,T,put},start,ending,respawn,get G(){return G},step,set view(v){view=v},
  /* spielt Abschnitt cp n-mal mit Zielfehler err (px) und Reaktionszeit rt (s), gibt Erfolgsquote zurück */
  sim(k,cp,n=100,err=0,rt=.1,spot=false,bell=true){const SB=SETS.map(q=>q.bell);if(!bell)SETS.forEach(q=>q.bell=0);const old=[G,fx],rt0=rt;fx=quiet;let ok=0,why={},late=0;for(let r=0;r<n;r++){newGame(k);G.cp=cp;G.spot=spot;rt=rt0;respawn();let T0=0,tg=null,last=-1,nz=0,dt=1/120;const goal=cp+1<G.fl.length?cp+1:99;let steps=0;
     while(steps++<120*120&&G.state=="play"&&G.cp<goal){const jh=G.vh;let u=0;if(G.last!==last||(tg&&tg.gone)||jh>700&&!tg){last=G.last;tg=null;T0=0;nz=(Math.random()+Math.random()+Math.random()-1.5)*err*1.4}

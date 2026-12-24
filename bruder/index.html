@@ -101,7 +101,7 @@ button:active{transform:scale(.96)}button:focus-visible{outline:4px solid #2f6bf
     <h2>Allergene</h2><ul id="kv"></ul></article></div>
   <div id="kf"><button id="kz">Zurück</button><button id="kb">Mahlzeit, los!</button></div>
 </div>
-<div id="hud" hidden><div><b id="h1"></b><span id="h2"></span></div><div><button id="mute">Ton aus</button><button id="spot" hidden>Spotter rufen</button></div></div>
+<div id="hud" hidden><div><b id="h1"></b><span id="h2"></span></div><div><button id="mute">Ton: an</button><button id="spot" hidden>Spotter rufen</button></div></div>
 <div id="msg"><b></b><span></span></div>
 <div id="end" hidden><article id="sheet"></article></div>
 
@@ -402,9 +402,20 @@ function ei(){const g=G,S=WELT[g.cp];g.bob=null;if(g.finCp&&S.final||Math.random
 
 /* ================= Ton ================= */
 let ac,mute=false,krach,zerr;const PF={};
-const boot=()=>{try{if(!ac){ac=new (window.AudioContext||webkitAudioContext)();krach=rausch(ac);
+/* iPhone: Ohne das schweigt Spielton im Browser, sobald der Lautlos-Schalter an ist.
+   Neuere Geräte: Tonart "playback". Ältere: eine lautlose Tonspur in Schleife hebt den Spielton auf denselben Kanal wie Videos. */
+let stumm;const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||navigator.platform=="MacIntel"&&navigator.maxTouchPoints>1;
+const kanal=()=>{try{if(navigator.audioSession){navigator.audioSession.type="playback";return}if(!IOS||mute)return;
+  if(!stumm){const n=22050,b=new DataView(new ArrayBuffer(44+n*2)),s=(o,q)=>[...q].forEach((z,i)=>b.setUint8(o+i,z.charCodeAt()));s(0,"RIFF");b.setUint32(4,36+n*2,true);s(8,"WAVEfmt ");b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);b.setUint32(24,44100,true);b.setUint32(28,88200,true);b.setUint16(32,2,true);b.setUint16(34,16,true);s(36,"data");b.setUint32(40,n*2,true);
+    stumm=new Audio(URL.createObjectURL(new Blob([b.buffer],{type:"audio/wav"})));stumm.loop=true;stumm.setAttribute("playsinline","")}
+  if(stumm.paused)stumm.play()?.catch(()=>0)}catch(e){}};
+/* Nach Sperren, Anruf oder App-Wechsel hält das Handy den Ton an: beim nächsten Antippen wieder wecken */
+const wach=()=>{if(!ac||document.hidden)return;kanal();if(ac.state!="running")ac.resume()?.catch?.(()=>0)};
+for(const n of["touchend","pointerup","click","keydown"])addEventListener(n,wach,{passive:true,capture:true});
+document.addEventListener("visibilitychange",()=>{if(!ac)return;if(document.hidden){stumm?.pause();ac.suspend()?.catch?.(()=>0)}else wach()});
+const boot=()=>{try{kanal();if(!ac){ac=new (window.AudioContext||webkitAudioContext)();krach=rausch(ac);
     /* Verzerrer für das Schwermetall */
-    zerr=ac.createWaveShaper();zerr.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/256-1)*7));const f=ac.createBiquadFilter(),g=ac.createGain();f.type="lowpass";f.frequency.value=2300;g.gain.value=.075;zerr.connect(f).connect(g).connect(ac.destination);for(const k of["klangStart","klangEnde"])if(CONFIG[k])ac.decodeAudioData(Uint8Array.from(atob(CONFIG[k].split(",").pop()),z=>z.charCodeAt()).buffer,b=>{klaenge[k]=b;if(k=="klangStart"&&mk?.intro&&mk.t<1)klang(k)});for(const k in CONFIG.furz)ac.decodeAudioData(Uint8Array.from(atob(CONFIG.furz[k].split(",").pop()),z=>z.charCodeAt()).buffer,b=>PF[k]=b)}ac.resume()}catch(e){}};
+    zerr=ac.createWaveShaper();zerr.curve=Float32Array.from({length:512},(_,i)=>Math.tanh((i/256-1)*7));const f=ac.createBiquadFilter(),g=ac.createGain();f.type="lowpass";f.frequency.value=2300;g.gain.value=.075;zerr.connect(f).connect(g).connect(ac.destination);for(const k of["klangStart","klangEnde"])if(CONFIG[k])ac.decodeAudioData(Uint8Array.from(atob(CONFIG[k].split(",").pop()),z=>z.charCodeAt()).buffer,b=>{klaenge[k]=b;if(k=="klangStart"&&mk?.intro&&mk.t<1)klang(k)});for(const k in CONFIG.furz)ac.decodeAudioData(Uint8Array.from(atob(CONFIG.furz[k].split(",").pop()),z=>z.charCodeAt()).buffer,b=>PF[k]=b)}ac.resume()?.catch?.(()=>0)}catch(e){}};
 function tone(f,d=.1,t="triangle",v=.12,to=f,w=0,ziel){if(!ac||mute)return;const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+w;o.type=t;o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(Math.max(25,to),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g).connect(ziel||ac.destination);o.start(n);o.stop(n+d)}
 function zisch(d=.2,v=.1,f=3000,w=0,typ="bandpass"){if(!ac||mute)return;const s=ac.createBufferSource(),q=ac.createBiquadFilter(),g=ac.createGain(),n=ac.currentTime+w;s.buffer=krach;s.loop=true;q.type=typ;q.frequency.value=f;g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);s.connect(q).connect(g).connect(ac.destination);s.start(n);s.stop(n+d)}
 /* Der Proteinschiss: tief anfangen, flattern, hochquietschen, absacken, nasse Nachzügler */
@@ -645,7 +656,7 @@ function kmal(){if(kboil==boil)return;kboil=boil;for(const[q,s,k]of kbild){const
 $("spk").onclick=karte;$("kb").onclick=los;$("kz").onclick=()=>{$("karte").hidden=true;$("menu").hidden=false};
 $("neu").onclick=()=>start();$("gut").onclick=()=>ending(lies("packerl-extrem-fertig2"));
 $("spot").onclick=()=>{G.spot=true;G.sp[G.cp]=1;if(G.fin&&!G.fin.ko){G.fin.hp=Math.min(8,G.fin.hp);G.fin.nah=0}for(const p of G.pl)if(p.br)p.gone=0;$("spot").hidden=true;say("Spotter ist da!",G.fin?"Er hat den Kater schon müde gemacht.":"Größere Trampoline, die auch halten. Nur in dieser Welt.",2100)};
-$("mute").onclick=()=>{mute=!mute;if(mute)still();if(ac)furzweg(ac).gain.value=mute?0:.8;$("mute").textContent=mute?"Ton an":"Ton aus"};
+$("mute").onclick=()=>{mute=!mute;if(mute)still();if(ac)furzweg(ac).gain.value=mute?0:.8;$("mute").textContent=mute?"Ton: aus":"Ton: an";if(mute)stumm?.pause();else{boot();tone(660,.12,"square",.08,990);tone(990,.16,"square",.07,1320,.1)}};
 
 /* Startseite: Figur antippen */
 let taps=0,hop=0;
@@ -669,7 +680,7 @@ const hash=()=>{const h=location.hash;if(h=="#gutschein")return ending(lies("pac
 seite();
 (document.fonts?.load?Promise.all([document.fonts.load('20px "Caveat Brush"'),document.fonts.load('20px "Patrick Hand"')]).catch(()=>0):Promise.resolve()).then(()=>{for(const k in cache)delete cache[k];hash();requestAnimationFrame(loop)});
 /* Zugang für automatische Tests */
-window.__t={furz,furzi,boot,PF,GROSS,KLEIN,finale,FL,WELT,HP,T,bro,put,plat,start,step,respawn,newGame,ending,heat,WR,say,get G(){return G},set G(v){G=v},get fx(){return fx},set fx(v){fx=v},quiet,set view(v){view=v},get view(){return view},get mk(){return mk},set mk(v){mk=v;tot=99},set state(v){G.state=v}};
+window.__t={get ac(){return ac},get stumm(){return stumm},furz,furzi,boot,PF,GROSS,KLEIN,finale,FL,WELT,HP,T,bro,put,plat,start,step,respawn,newGame,ending,heat,WR,say,get G(){return G},set G(v){G=v},get fx(){return fx},set fx(v){fx=v},quiet,set view(v){view=v},get view(){return view},get mk(){return mk},set mk(v){mk=v;tot=99},set state(v){G.state=v}};
 }
 </script>
 </body>
