@@ -37,12 +37,13 @@ canvas{display:block}
 button{font-size:27px;color:#fff;background:var(--ink);border:0;border-radius:14px 18px 13px 20px;padding:13px 24px 15px;cursor:pointer;min-height:44px}
 button:active{transform:scale(.96)}button:focus-visible{outline:4px solid #2f6bff;outline-offset:3px}
 #menu{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center;padding:16px 16px max(18px,env(safe-area-inset-bottom));background-color:var(--y);background-image:linear-gradient(#0000000d 2px,transparent 2px),linear-gradient(90deg,#0000000d 2px,transparent 2px);background-size:30px 30px}
+#menu{justify-content:safe center}#menu>*{flex:none}
 #menu h1{font-size:clamp(40px,11vw,68px)}#menu h1 em{display:inline-block;font-style:normal;color:#fff;background:var(--red);border-radius:12px 18px 10px 16px;padding:2px 16px 8px;transform:rotate(-3deg);margin-top:4px}
 #pb{width:min(42vh,80vw);height:min(42vh,80vw);cursor:pointer;touch-action:manipulation}
 #menu h2{font-size:clamp(28px,7vw,44px)}
 #menu p{font-size:clamp(18px,4.8vw,22px);max-width:19em;margin:6px 0 14px;min-height:3.9em;text-wrap:balance}
 #gb{font-size:30px;padding:16px 32px 19px}
-.klein{display:flex;gap:10px;margin-top:12px}.klein button{font-size:20px;padding:9px 16px 11px;background:transparent;color:var(--ink);border:2.5px solid var(--ink)}
+.klein{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}.klein button{font-size:clamp(17px,4.8vw,20px);padding:9px clamp(9px,2.8vw,16px) 11px;background:transparent;color:var(--ink);border:2.5px solid var(--ink)}
 #hud{position:fixed;left:50%;transform:translateX(-50%);top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 0;pointer-events:none}
 #hud b{font:400 28px/1 "Caveat Brush",cursive;display:block}
 #hud span{font-size:18px;line-height:1.1}#hud b,#hud span{-webkit-text-stroke:6px #fff;paint-order:stroke fill}
@@ -63,6 +64,23 @@ button:active{transform:scale(.96)}button:focus-visible{outline:4px solid #2f6bf
 #sheet .g b{font:400 clamp(32px,8vw,46px)/1 "Caveat Brush";display:block;margin-bottom:4px}
 #sheet .n{margin-top:20px;font:400 clamp(27px,6.4vw,36px)/1.1 "Caveat Brush",cursive;color:var(--red);transform:rotate(-1deg);text-wrap:balance}
 #sheet button{margin-top:18px}
+/* Speisekarte: kurze Einführung vor dem Start */
+#karte{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--y);touch-action:auto}
+#kr{flex:1;overflow:auto;padding:16px 14px 18px;display:flex}
+#kr article{margin:auto;background:#fff;width:min(560px,100%);padding:clamp(14px,4vw,28px) clamp(14px,4vw,30px) clamp(16px,4vw,26px);border:3px solid var(--ink);border-radius:8px 14px 10px 16px;box-shadow:7px 9px 0 #1d234033}
+#kr h1{font-size:clamp(42px,11vw,62px);color:var(--red);text-align:center}
+#kr h2{font-size:clamp(25px,6.4vw,32px);margin:14px 0 4px}
+#kr p{font-size:18px;line-height:1.2;text-align:center;margin-top:4px;text-wrap:balance}
+#kr ul{list-style:none;padding:0}
+#kr li{display:flex;align-items:center;gap:10px;font-size:18px;line-height:1.15}
+#kr li b{font:400 22px/1.05 "Caveat Brush",cursive;display:block}
+#kr canvas{flex:none;width:62px;height:52px}
+#kg li{padding:4px 0;border-bottom:2px solid #bfd9ea}
+#kv{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px}
+#kv li{font-size:17px;gap:5px}#kv li b{font-size:18.5px}#kv canvas{width:46px;height:39px}#kg span{text-wrap:balance}
+@media(max-height:700px){#pb{width:34vh;height:34vh}#menu p{margin:4px 0 8px}}
+#kf{display:flex;justify-content:center;gap:10px;padding:10px 14px max(12px,env(safe-area-inset-bottom));border-top:3px solid var(--ink);background:var(--y)}
+#kz{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2.5px var(--ink);font-size:22px;padding:11px 16px 13px}
 [hidden]{display:none!important}
 @media(orientation:landscape) and (max-height:480px) and (pointer:coarse){body::after{content:"Bitte das Handy hochkant halten";position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:#ffd23c;font:400 34px/1.1 "Caveat Brush",cursive;text-align:center;padding:20px}}
 @media(prefers-reduced-motion:reduce){#msg{transition:none}}
@@ -75,7 +93,13 @@ button:active{transform:scale(.96)}button:focus-visible{outline:4px solid #2f6bf
   <canvas id="pb" width="480" height="480" aria-label="Figur antippen"></canvas>
   <h2 id="nb"></h2><p id="tb"></p>
   <button id="gb">Training starten</button>
-  <div class="klein"><button id="neu" hidden>Von vorne</button><button id="gut" hidden>Zum Gutschein</button></div>
+  <div class="klein"><button id="spk">Speisekarte</button><button id="neu" hidden>Von vorne</button><button id="gut" hidden>Zum Gutschein</button></div>
+</div>
+<div id="karte" hidden>
+  <div id="kr"><article><h1>Speisekarte</h1><p id="ks"></p>
+    <h2>Heute empfohlen</h2><ul id="kg"></ul>
+    <h2>Allergene</h2><ul id="kv"></ul></article></div>
+  <div id="kf"><button id="kz">Zurück</button><button id="kb">Mahlzeit, los!</button></div>
 </div>
 <div id="hud" hidden><div><b id="h1"></b><span id="h2"></span></div><div><button id="mute">Ton aus</button><button id="spot" hidden>Spotter rufen</button></div></div>
 <div id="msg"><b></b><span></span></div>
@@ -598,9 +622,27 @@ function loop(t){requestAnimationFrame(loop);let dt=Math.min(.05,(t-lt)/1000||0)
   acc+=dt;while(acc>=1/120){acc-=1/120;if(G.state=="play")step(1/120,input());for(const q of G.bits){q.vh-=900/120;q.x+=q.vx/120;q.h+=q.vh/120;q.a+=.05;q.l-=1/170}}G.bits=G.bits.filter(q=>q.l>0);
   if(G.state!="play"){tot-=dt;if(tot<=0){const z=G.state;mk=null;still();if(z=="win")return ending();if(z=="intro"){G.state="play";say(set().n,set().s,2600)}else{respawn();hud()}}}
   shake*=Math.pow(.002,dt);draw(dt)}
-function start(cp=0,alt){boot();$("menu").hidden=true;$("end").hidden=true;c.hidden=false;$("hud").hidden=false;$("spot").hidden=true;size();frei();fx=live;mk=null;dunkel=licht=blitz=slow=0;newGame(cp,alt);acc=0;hud();sichern();
+function start(cp=0,alt){boot();$("menu").hidden=true;$("karte").hidden=true;$("end").hidden=true;c.hidden=false;$("hud").hidden=false;$("spot").hidden=true;size();frei();fx=live;mk=null;dunkel=licht=blitz=slow=0;newGame(cp,alt);acc=0;hud();sichern();
   if(cp==0){G.state="intro";tot=4.2;mk={t:0,intro:1,seg:[[0,CONFIG.bobStart]]};klang("klangStart")}else say(set().n,set().s,2600)}
-$("gb").onclick=()=>{const a=lies(SAVE);a?.cp>0?start(a.cp,a):start()};
+const los=()=>{const a=lies(SAVE);a?.cp>0?start(a.cp,a):start()};
+$("gb").onclick=()=>lies(SAVE)?.cp>0||lies("packerl-extrem-karte")?los():karte();
+
+/* ================= Speisekarte: was man findet und was es tut. Was der Shake wirklich macht, bleibt geheim ================= */
+const KARTE={kg:[[()=>T.thun(),1.15,"Thunfischdose","5 Dosen = 1 Boost. 4 Dosen = Mundgeruch."],
+  [()=>T.shake(),.95,"Proteinshake","Spezial-Boost nach Geheimrezept. Besser nicht fragen."],
+  [()=>T.schm(),1.05,"Kaiserschmarrn","Von der Mama. Rettet dich einmal, auch beim Absturz."],
+  [()=>plat("dead",96),.47,"220 kg","Draufspringen, heben, abheben."],
+  [()=>T.scheit(),.95,"Brennholz","Macht dich schwer. Beim Papa abladen, dann geht’s dahin."],
+  [()=>T.papa(),.66,"Papa im Finstern","Mit der Lampe anleuchten, dann wird’s hell."]],
+ kv:[[()=>plat("b",60),.82,"Trampolin","Hält genau einmal."],[()=>plat("fake",60),.82,"Morsches Brett","Bricht sofort."],
+  [()=>plat("herd2",60),.82,"Herdplatte","Rot = heiß."],[()=>plat("run",60),.82,"Laufband","Schiebt dich weg."],
+  [()=>T.messer(),.66,"Alles, was fliegt","Ausweichen!"],[()=>T.kater(),.2,"Muskelkater","Kommt von unten."]]};
+let kbild=[],kboil=-1;
+function karte(){boot();if(!kbild.length)for(const u in KARTE)for(const[s,k,n,d]of KARTE[u]){const li=document.createElement("li"),q=document.createElement("canvas"),e=document.createElement("span"),b=document.createElement("b");q.width=186;q.height=156;b.textContent=n;e.append(b,d);li.append(q,e);$(u).append(li);kbild.push([q,s,k])}
+  $("ks").textContent=(TOUCH?"Links oder rechts tippen":"Mit den Pfeiltasten lenken")+", springen tut er von selbst. Am Rand raus, drüben wieder rein.";
+  const a=lies(SAVE)?.cp>0;$("kb").textContent=a?"Weiter geht’s!":"Mahlzeit, los!";kboil=-1;$("menu").hidden=true;$("karte").hidden=false;$("kr").scrollTop=0;merk("packerl-extrem-karte",1)}
+function kmal(){if(kboil==boil)return;kboil=boil;for(const[q,s,k]of kbild){const x=q.getContext("2d"),p=s();x.setTransform(3,0,0,3,0,0);x.clearRect(0,0,62,52);put(x,p,31+(p.ox-p.w/2)*k,26+(p.oy-p.h/2)*k,k,k)}}
+$("spk").onclick=karte;$("kb").onclick=los;$("kz").onclick=()=>{$("karte").hidden=true;$("menu").hidden=false};
 $("neu").onclick=()=>start();$("gut").onclick=()=>ending(lies("packerl-extrem-fertig2"));
 $("spot").onclick=()=>{G.spot=true;G.sp[G.cp]=1;if(G.fin&&!G.fin.ko){G.fin.hp=Math.min(8,G.fin.hp);G.fin.nah=0}for(const p of G.pl)if(p.br)p.gone=0;$("spot").hidden=true;say("Spotter ist da!",G.fin?"Er hat den Kater schon müde gemacht.":"Größere Trampoline, die auch halten. Nur in dieser Welt.",2100)};
 $("mute").onclick=()=>{mute=!mute;if(mute)still();if(ac)furzweg(ac).gain.value=mute?0:.8;$("mute").textContent=mute?"Ton an":"Ton aus"};
@@ -612,7 +654,7 @@ function seite(){$("tb").textContent=TB[0];const a=lies(SAVE),w=a?.cp>0;$("gb").
 $("pb").onclick=()=>{boot();taps++;if(taps>=TB.length){hop=1;tone(420,.2,"square",.06,720);$("tb").textContent=TB[1+taps%(TB.length-1)];return}
   if(taps==7){chef=true;seq([659,784,988,1318],.09)}if(taps==8){so=1;for(let i=0;i<4;i++)tone(900,.07,"square",.05,620,i*.11)}if(taps==9){tone(95,.6,"sawtooth",.1,190);tone(180,.4,"sawtooth",.12,50,.6)}
   hop=1;tone(180+taps*60,.2,"square",.06,300+taps*90);$("tb").textContent=TB[taps];if(taps>=6)fat=2.2};
-function menu(t){boil=calm?0:Math.floor(t/130)%3;const q=$("pb").getContext("2d");q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,480,480);const Z=so?2.2:2.55,mx=240/Z,my=so?184:156;q.scale(Z,Z);const T0=calm?.5:(t/900)%1,h=4*T0*(1-T0)*(so?22:36)*(1+hop*.2),sq=h<6?(6-h)/6:0;hop*=.94;const bar=taps>=9;put(q,plat(bar?"dead":"b",96),mx,my+sq*4);put(q,bro(T0<.6||taps>0,1+Math.min(6,taps)*.24,chef?2:0,so),mx,my-3-h+sq*4,1+sq*.14,1-sq*.14)}
+function menu(t){boil=calm?0:Math.floor(t/130)%3;if(!$("karte").hidden)return kmal();const q=$("pb").getContext("2d");q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,480,480);const Z=so?2.2:2.55,mx=240/Z,my=so?184:156;q.scale(Z,Z);const T0=calm?.5:(t/900)%1,h=4*T0*(1-T0)*(so?22:36)*(1+hop*.2),sq=h<6?(6-h)/6:0;hop*=.94;const bar=taps>=9;put(q,plat(bar?"dead":"b",96),mx,my+sq*4);put(q,bro(T0<.6||taps>0,1+Math.min(6,taps)*.24,chef?2:0,so),mx,my-3-h+sq*4,1+sq*.14,1-sq*.14)}
 
 /* ================= Meisterbrief mit Gutschein ================= */
 function ending(st=G){const f=st&&st.tr,z=st?.time||0,min=Math.floor(z/60),sec=String(Math.floor(z%60)).padStart(2,"0"),sp=f?st.sp.filter(Boolean).length:0;
